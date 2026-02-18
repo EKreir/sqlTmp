@@ -1,0 +1,378 @@
+Explication : 1.1
+
+Objectif : Afficher tous les ateliers de type "SCIENCES" avec leur animateur
+Pourquoi cette approche ?
+
+On part de la table atelier (alias a)
+On fait un JOIN avec animateur pour récupérer le nom/prénom de l'animateur
+WHERE a.GENRE = 'SCIENCES' filtre uniquement les ateliers scientifiques
+Pas besoin de GROUP BY car on veut juste lister, pas agréger
+
+
+Sortie attendue : Une ligne par atelier de sciences
+
+Ex: INFORMATIQUE | SCIENCES | DUPONT | Jean
+Ex: ROBOTIQUE | SCIENCES | MARTIN | Marie
+
+
+
+Explication : 1.2
+
+Objectif : Voir toutes les inscriptions des habitants de Nantes
+Pourquoi cette approche ?
+
+On part de inscription (table centrale qui lie adhérent et atelier)
+On joint adherent pour avoir accès à la ville
+On joint atelier pour avoir le nom de l'atelier
+WHERE ad.VILLE = 'NANTES' filtre uniquement les Nantais
+On affiche aussi le jour et la date d'inscription pour info complète
+
+
+Sortie attendue : Toutes les inscriptions des Nantais
+
+Ex: POTERIE | LU | GERMAIN | Sophie | 2024-01-15
+Ex: YOGA | ME | BERNARD | Luc | 2024-02-03
+
+
+
+Explication : 1.3
+
+Objectif : Calculer la note moyenne obtenue dans chaque atelier
+Pourquoi cette approche ?
+
+AVG(i.NOTE) calcule la moyenne des notes
+GROUP BY at.INTITULE regroupe par atelier (une ligne par atelier)
+On joint atelier pour avoir le nom plutôt que juste le numéro
+Pourquoi pas WHERE ? On veut tous les ateliers, pas de filtre nécessaire
+
+
+Sortie attendue : Une ligne par atelier avec sa moyenne
+
+Ex: POTERIE | 15.75
+Ex: INFORMATIQUE | 17.20
+
+
+
+Explication : 1.4
+
+Objectif : Compter combien d'inscrits par ville et par type d'atelier
+Pourquoi cette approche ?
+
+COUNT(*) compte le nombre d'inscriptions
+GROUP BY ad.VILLE, at.GENRE fait un double regroupement :
+
+D'abord par ville
+Puis par genre d'atelier dans chaque ville
+
+
+On obtient une répartition croisée
+
+
+Sortie attendue : Statistiques croisées
+
+Ex: NANTES | SPORT | 5 (5 Nantais en sport)
+Ex: NANTES | ART | 3 (3 Nantais en art)
+Ex: PARIS | SPORT | 8
+
+
+
+Explication : 1.5
+
+Objectif : Trouver les animateurs qui n'ont pas encore d'atelier assigné
+Pourquoi cette approche ?
+
+Point clé : LEFT JOIN au lieu de JOIN !
+
+LEFT JOIN garde TOUS les animateurs, même ceux sans atelier
+Un JOIN normal éliminerait ces animateurs
+
+
+WHERE at.NO_ATEL IS NULL filtre uniquement ceux où l'atelier n'existe pas
+Utile pour identifier les animateurs disponibles ou inactifs
+
+
+Sortie attendue : Animateurs sans atelier
+
+Ex: DUBOIS | Marc | 0612345678
+Ex: LEROY | Anne | 0698765432
+
+
+
+Explication : 1.6
+
+Objectif : Trouver les adhérents inscrits À LA FOIS en SCIENCES ET en TNIC
+Pourquoi cette approche ?
+
+WHERE at.GENRE IN ('SCIENCES', 'TNIC') sélectionne les inscriptions dans ces 2 genres
+GROUP BY ad.NO_ADHER regroupe par adhérent
+Point crucial : HAVING COUNT(DISTINCT at.GENRE) = 2
+
+Compte combien de genres différents par adhérent
+Si = 2, alors l'adhérent est dans les DEUX genres
+DISTINCT évite de compter 2 fois le même genre si l'adhérent a 2 ateliers SCIENCES
+
+
+SELECT DISTINCT évite les doublons dans l'affichage final
+Pourquoi pas un AND ? WHERE GENRE = 'SCIENCES' AND GENRE = 'TNIC' est impossible (une ligne ne peut pas avoir 2 valeurs simultanément)
+
+
+Sortie attendue : Adhérents "polyvalents"
+
+Ex: MARTIN | Paul | PARIS
+Ex: DURAND | Sophie | LYON
+
+
+
+Explication : 1.7
+
+Objectif : Lister les adhérents inscrits en poterie OU peinture (ou les deux)
+Pourquoi cette approche ?
+
+WHERE at.INTITULE IN ('POTERIE', 'PEINTURE') filtre ces 2 ateliers précis
+Pas de GROUP BY car on veut voir chaque inscription séparément
+Si quelqu'un est inscrit aux deux, il apparaîtra 2 fois (1 ligne par atelier)
+Différence avec Q6 : Ici c'est "OU" (union), pas "ET" (intersection)
+
+
+Sortie attendue : Peut avoir des doublons de personnes
+
+Ex: DUPONT | Marie | POTERIE
+Ex: DUPONT | Marie | PEINTURE (même personne, 2 lignes)
+Ex: MARTIN | Luc | POTERIE
+
+
+
+Explication : 1.8
+
+Objectif : Identifier les ateliers populaires (plus de 2 inscrits)
+Pourquoi cette approche ?
+
+GROUP BY at.NO_ATEL regroupe par atelier
+COUNT(*) compte le nombre d'inscriptions par atelier
+HAVING COUNT(*) > 2 filtre uniquement ceux avec plus de 2 inscrits
+Pourquoi HAVING et pas WHERE ?
+
+WHERE filtre AVANT le regroupement
+HAVING filtre APRÈS le regroupement (sur les agrégations)
+
+
+On inclut aussi INTITULE et GENRE dans le GROUP BY pour pouvoir les afficher
+
+
+Sortie attendue : Ateliers populaires
+
+Ex: 3 | YOGA | SPORT (si > 2 inscrits)
+Ex: 7 | POTERIE | ART
+
+
+
+Explication : 1.9
+
+Objectif : Trouver les ateliers fréquentés par un public plutôt mature
+Pourquoi cette approche ?
+
+TIMESTAMPDIFF(YEAR, ad.DATE_NAISSANCE, NOW()) calcule l'âge de chaque adhérent
+
+YEAR = différence en années
+DATE_NAISSANCE = date de départ
+NOW() = date actuelle
+
+
+AVG(...) fait la moyenne des âges
+GROUP BY at.NO_ATEL regroupe par atelier
+HAVING age_moyen > 32 filtre les ateliers "seniors"
+Pourquoi un alias dans HAVING ? MySQL permet d'utiliser l'alias défini dans SELECT dans le HAVING
+
+
+Sortie attendue : Ateliers avec public mature
+
+Ex: 5 | BRIDGE | 45.3
+Ex: 12 | JARDINAGE | 38.7
+
+
+
+Explication : 2.1
+
+Objectif : Trouver le plus jeune sportif de l'association
+Pourquoi cette approche ?
+
+WHERE at.GENRE = 'SPORT' filtre uniquement les inscriptions sportives
+ORDER BY ad.DATE_NAISSANCE DESC trie du plus récent au plus ancien
+
+Plus la date est récente = plus jeune
+DESC = descendant = du plus grand au plus petit
+
+
+LIMIT 1 prend uniquement le premier = le plus jeune
+Alternative possible : MIN(DATE_NAISSANCE) avec sous-requête, mais moins élégant
+
+
+Sortie attendue : Une seule personne
+
+Ex: 15 | PETIT | Lucas | 2010-05-12
+
+
+
+Explication : 2.2
+
+Objectif : Trouver les voisins de ville de M. Germain
+Pourquoi cette approche ?
+
+Sous-requête dans le WHERE :
+
+D'abord on trouve la ville de Germain : SELECT VILLE FROM adherent WHERE NOM = 'GERMAIN'
+Ensuite on cherche tous ceux qui habitent cette ville
+
+
+LIMIT 1 dans la sous-requête au cas où il y ait plusieurs Germain
+Pourquoi pas un JOIN ? Possible, mais moins lisible pour ce cas simple
+La requête inclut aussi Germain lui-même dans les résultats
+
+
+Sortie attendue : Tous les adhérents de la même ville
+
+Ex: GERMAIN | Sophie | NANTES
+Ex: BERNARD | Luc | NANTES
+Ex: DUBOIS | Marie | NANTES
+
+
+
+Explication : 2.3
+
+Objectif : Voir qui sont les "élèves" de M. Poirier
+Pourquoi cette approche ?
+
+Chaîne de jointures : adherent → inscription → atelier → animateur
+WHERE an.NOM = 'POIRIER' filtre sur l'animateur
+SELECT DISTINCT évite les doublons si un adhérent a plusieurs ateliers avec Poirier
+Pourquoi 3 JOIN ? Car il n'y a pas de lien direct adherent-animateur, il faut passer par inscription et atelier
+
+
+Sortie attendue : Liste unique d'adhérents
+
+Ex: 5 | MARTIN | Paul
+Ex: 12 | DURAND | Sophie
+Ex: 8 | PETIT | Marc
+
+
+
+Explication : 2.4
+
+Objectif : Trouver le doyen de chaque ville
+Pourquoi cette approche ?
+
+Sous-requête dans FROM (appelée "table dérivée" ou "subquery") :
+
+SELECT VILLE, MIN(DATE_NAISSANCE) trouve la date de naissance la plus ancienne par ville
+GROUP BY VILLE regroupe par ville
+
+
+Ensuite on joint cette sous-requête avec la table adherent :
+
+Sur la ville (ad.VILLE = sub.VILLE)
+ET sur la date (ad.DATE_NAISSANCE = sub.date_min)
+
+
+Cela permet de récupérer les infos complètes (nom, prénom) des plus âgés
+Pourquoi pas MAX ? MIN(DATE_NAISSANCE) = date la plus ancienne = personne la plus âgée
+
+
+Sortie attendue : Un doyen par ville
+
+Ex: DUPONT | Jean | NANTES | 1950-03-15
+Ex: MARTIN | Marie | PARIS | 1948-07-22
+
+
+
+Explication : 2.5
+
+Objectif : Le "major de promo" de chaque atelier
+Pourquoi cette approche ?
+
+Sous-requête avec tuple : (i.NO_ATEL, i.NOTE) IN (...)
+
+La sous-requête trouve pour chaque atelier la note max
+Le tuple permet de vérifier simultanément les 2 conditions
+
+
+MAX(NOTE) trouve la meilleure note
+GROUP BY NO_ATEL calcule le max par atelier
+ORDER BY at.INTITULE trie alphabétiquement pour la lisibilité
+Cas particulier : S'il y a des ex-aequo (2 personnes avec 20/20), les 2 apparaîtront
+
+
+Sortie attendue : Un champion par atelier
+
+Ex: 5 | DUPONT | Marie | 19.5 | INFORMATIQUE
+Ex: 12 | MARTIN | Paul | 18.0 | POTERIE
+
+
+
+Explication : 2.6
+
+Objectif : Répartition géographique en %
+Pourquoi cette approche ?
+
+COUNT(*) compte les adhérents par ville (grâce au GROUP BY)
+(SELECT COUNT(*) FROM adherent) = sous-requête qui compte le total global
+100.0 * COUNT(*) / total = formule du pourcentage
+Pourquoi 100.0 et pas 100 ? Pour forcer une division décimale (sinon division entière)
+ROUND(..., 2) arrondit à 2 décimales
+GROUP BY VILLE calcule pour chaque ville
+
+
+Sortie attendue : Distribution en %
+
+Ex: NANTES | 35.71 (35.71% des adhérents)
+Ex: PARIS | 28.57
+Ex: LYON | 35.72 (total = 100%)
+
+
+
+Explication : 2.8
+
+Objectif : Quel animateur a les meilleurs "résultats" (moyenne des notes de ses élèves)
+Pourquoi cette approche ?
+
+Chaîne : animateur → atelier → inscription
+AVG(i.NOTE) calcule la moyenne de toutes les notes des ateliers de cet animateur
+GROUP BY an.NO_ANIM regroupe par animateur
+ORDER BY note_moyenne DESC trie du meilleur au moins bon
+LIMIT 1 garde uniquement le champion
+Alternative : Sous-requête avec MAX, mais moins efficace
+
+
+Sortie attendue : Le meilleur prof
+
+Ex: 3 | POIRIER | Jean | 17.85
+
+
+
+Explication : final
+
+Objectif : Générer une facture détaillée avec tarification
+Pourquoi cette approche ?
+
+4 tables jointes car les infos sont dispersées :
+
+adherent : coordonnées postales
+inscription : quel jour l'adhérent vient
+atelier : nom + tarif horaire
+activite : durée de la séance ce jour-là
+
+
+Double condition sur activite : ON at.NO_ATEL = ac.NO_ATEL AND i.JOUR = ac.JOUR
+
+Crucial car une activité peut avoir des horaires différents selon le jour
+Ex: Yoga le lundi = 1h30, yoga le mercredi = 2h
+
+
+(ac.DUREE * at.VENTE_HEURE) : calcul du montant
+WHERE ad.NO_ADHER = 6 : uniquement cet adhérent
+
+
+Sortie attendue : Lignes de facture
+
+Ex ligne 1: 6 | GERMAIN | Sophie | 12 rue... | 44000 | NANTES | POTERIE | LU | 2.5 | 15.00 | 37.50
+Ex ligne 2: 6 | GERMAIN | Sophie | 12 rue... | 44000 | NANTES | YOGA | ME | 1.5 | 20.00 | 30.00
+Total à calculer en additionnant les montants_total

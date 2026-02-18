@@ -1,0 +1,101 @@
+-- TP JOINTURES :
+USE elevage;
+
+-- 1) Vous devez obtenir la liste des races de chiens
+-- qui sont des chiens de berger. (afficher nom des race)
+-- Quelles tables ? Quelles jointures ? Quels filtres ?
+-- by Eliess :
+
+SELECT r.nom
+FROM race AS r
+JOIN espece AS e ON r.espece_id = e.id
+WHERE e.nom_courant = 'chien' AND r.nom LIKE '%berger%';
+
+-- 2) Vous devez obtenir la liste des animaux
+-- (leur nom, date de naissance et race) 
+-- pour lesquels nous n'avons aucune information sur leur pelage.
+-- by Benjamin S :
+
+SELECT a.nom, a.date_naissance, r.nom
+FROM animal as a
+LEFT JOIN race as r ON a.race_id = r.id
+WHERE 
+	NOT REGEXP_LIKE(r.description, 'pelage|poil|robe')
+    OR r.description IS NULL;
+
+/*		
+Sinon, il faut ce bloc dans le where :
+		r.description NOT LIKE '%pelage%' 
+		AND r.description NOT LIKE '%robe%' 
+		AND  r.description NOT LIKE '%poil%'
+        OR r.description IS NULL;
+        */
+        
+-- 3) Vous devez obtenir la liste des chats et des perroquets amazones,
+-- avec leur sexe, leur espèce (nom latin) et leur race s'ils en ont une.
+-- Regroupez les chats ensemble, les perroquets ensemble et,
+-- au sein de l'espèce, regroupez les races.
+-- by Benjamin 1er :
+
+SELECT a.sexe, e.nom_latin, r.nom as race 
+FROM animal as a
+JOIN espece as e ON a.espece_id = e.id
+LEFT JOIN race as r ON a.race_id = r.id
+WHERE e.nom_courant IN ('chat','Perroquet amazone')
+ORDER BY e.nom_courant, r.nom;
+ 
+-- 4) Vous devez obtenir la liste des chiennes dont on connaît la race,
+-- et qui sont en âge de procréer (c'est-à-dire nées avant juillet 2010).
+-- Affichez leurs nom, date de naissance et race.
+-- by Dimitri :
+
+SELECT a.nom, a.date_naissance, r.nom AS race
+FROM animal a
+JOIN race r ON r.id = a.race_id
+JOIN espece e ON e.id = a.espece_id
+WHERE a.sexe = 'F'
+		AND a.date_naissance < '2010-07-01'
+		AND e.nom_courant = 'chien'
+ORDER BY r.nom, a.nom;
+
+-- Pour les énervés de la jointure :
+-- 1) Vous devez obtenir la liste des chats dont on connaît les parents,
+-- ainsi que le nom de ces parents.
+
+SELECT a.nom, mere.nom as mere, pere.nom as pere
+FROM animal as a
+JOIN animal as mere ON a.mere_id = mere.id
+JOIN animal as pere ON a.pere_id = pere.id
+JOIN espece as e ON a.espece_id = e.id
+WHERE e.nom_courant = 'chat';
+
+-- 2) Vous devez maintenant obtenir la liste des enfants de Bouli
+-- (nom, sexe et date de naissance).
+-- by Thomas :
+
+select enf.nom, enf.sexe , enf.date_naissance 
+from animal enf
+join animal p on p.id = enf.pere_id or p.id = enf.mere_id
+where p.nom = 'Bouli';
+
+select a.nom, a.sexe , a.date_naissance 
+from animal a
+join animal p on a.id = p.pere_id
+join animal m on a.id = m.mere_id
+where a.nom = 'Bouli';
+
+-- Pour la suivante, bon courage :)
+-- 3) Vous devez obtenir la liste des animaux
+-- dont on connaît le père, la mère, la race,
+-- la race du père, la race de la mère.
+-- Affichez le nom et la race de l'animal et de ses parents,
+-- ainsi que l'espèce de l'animal (pas des parents).
+
+SELECT a.nom, r.nom as race, e.nom_courant as espece, m.nom, rm.nom as race_mere, p.nom, rp.nom as race_pere 
+FROM animal as a 
+JOIN animal as m ON a.mere_id = m.id
+JOIN animal as p ON a.pere_id = p.id
+LEFT JOIN race as r ON r.id = a.race_id
+JOIN race as rm ON m.race_id = rm.id
+JOIN race as rp ON p.race_id = rp.id
+JOIN espece as e ON e.id = a.espece_id;
